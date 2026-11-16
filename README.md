@@ -23,6 +23,9 @@ app.js             Rendering and routing for index.html
 data.js            All site data (subjects, paper links, settings)
 tools/build_data.py   Rebuilds paper links in data.js from the master CSV
 tools/build_pages.py  Generates SEO files from data.js (subject pages, sitemap, robots)
+build.sh           Runs both tools in order (see below)
+icons/             PWA icons (192, 512, maskable 512, apple-touch-icon)
+.github/workflows/check-generated.yml   Fails a push if generated files are stale
 subject/*.html     Generated, crawlable page per subject (do not edit by hand)
 sitemap.xml        Generated
 robots.txt         Generated
@@ -55,7 +58,9 @@ The master CSV is the single source of truth. Columns:
    ```
 
 4. The script keeps subject names, codes and settings in `data.js` and only rewrites the paper links. It stops with an error if the CSV contains a subject code that is not in `data.js`.
-5. Regenerate the SEO files, then deploy:
+5. Or do steps 3 and 5 in one go with `./build.sh path/to/Master_Database.csv` (plain `./build.sh` only regenerates the SEO files). `build_data.py` validates the CSV first (known subject code, year in `EXAM_YEARS`, Type is Written or MCQ, drive.google.com link, no duplicates) and writes nothing if any row fails.
+
+Manual equivalent of the SEO step:
 
    ```
    python3 tools/build_pages.py
@@ -97,7 +102,9 @@ Cards use dashed borders ("coupon" look). Icons are inline SVG that inherit the 
 
 ## SEO
 
-- Live site: https://nursing-notebook.vercel.app
+- Live site (main domain, the only one meant to be indexed): https://nursing-notebook.vercel.app
+- To use another domain, run `SITE_URL=https://your-domain ./build.sh`.
+- A GitHub Pages copy, if kept, marks itself `noindex` (see `pwa.js`). There is no cross-domain redirect, so connect the Vercel project to the GitHub repo for automatic deploys.
 - `robots.txt` allows all crawlers and points to `sitemap.xml`.
 - Each subject has its own URL (`/subject/b124.html`) with its own title, description and canonical link, because crawlers ignore `#hash` routes.
 - `index.html` and `exam-system.html` contain static text, so pages are readable without JavaScript. The script replaces it when JavaScript runs.
