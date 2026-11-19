@@ -1,10 +1,7 @@
 (function(){
   var SRC=document.currentScript&&document.currentScript.src;
-  var GH='https://ad5-loser.github.io/NURSING-NOTEBOOK/';
-  /* Vercel main domain -> GitHub Pages (latest version). Add ?noredirect to stay. Demo domain is not affected. */
-  if(location.hostname==='nursing-notebook.vercel.app'&&location.search.indexOf('noredirect')<0){
-    location.replace(GH+location.pathname.replace(/^\//,'')+location.search+location.hash);return;
-  }
+  /* GitHub Pages copy is a mirror: keep it out of the index so only the main domain ranks. */
+  if(/\.github\.io$/.test(location.hostname)){var rb=document.createElement('meta');rb.name='robots';rb.content='noindex';document.head.appendChild(rb)}
   /* service worker */
   if('serviceWorker' in navigator&&SRC&&location.protocol==='https:'){
     window.addEventListener('load',function(){navigator.serviceWorker.register(new URL('sw.js',SRC).href).catch(function(){})});

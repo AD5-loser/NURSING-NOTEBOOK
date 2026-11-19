@@ -5,7 +5,7 @@ Creates: subject/<code>.html, sitemap.xml, robots.txt
 Updates (between markers): SEO meta in index/about/exam-system, static fallback in index.html,
 and the subject link list on index.html."""
 import json, re, os, html
-SITE = 'https://nursing-notebook.vercel.app'
+SITE = os.environ.get('SITE_URL', 'https://nursing-notebook.vercel.app').rstrip('/')
 src = open('data.js', encoding='utf-8').read()
 P = json.loads(re.search(r'const PROGRAM=(\[.*?\n\]);\n', src, re.S).group(1))
 YEARS = sorted({int(y) for g in P for s in g['subjects'] for y in s['papers']}, reverse=True)
@@ -16,6 +16,7 @@ GA_HEAD = '<!-- Google tag (gtag.js) --><script>(function(){try{var q=location.s
 PWA_HEAD = '<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><script src="../pwa.js"></script><script src="../track.js"></script>'
 GTM_BODY = '<!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WJN2GFMW" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->'
 
+IMG = SITE + '/og-image.png'
 def n(s): return sum(len(v) for v in s['papers'].values())
 subs = [(g['label'], s) for g in P for s in g['subjects'] if n(s) or s.get('new')]
 total = sum(n(s) for _, s in subs)
@@ -25,7 +26,9 @@ def meta(title, desc, path):
     return (f'<!--SEO--><title>{E(title)}</title><meta name="description" content="{E(desc)}">'
             f'<link rel="canonical" href="{u}"><meta property="og:type" content="website"><meta property="og:site_name" content="Nursing Notebook">'
             f'<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{u}">'
-            f'<meta name="twitter:card" content="summary"><!--/SEO-->')
+            f'<meta property="og:image" content="{IMG}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+            f'<meta property="og:image:alt" content="Nursing Notebook: RMU B.Sc. Nursing Question Bank">'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{IMG}"><!--/SEO-->')
 def swap(text, a, b, new):
     pat = re.compile(re.escape(a) + r'.*?' + re.escape(b), re.S)
     return pat.sub(lambda m: new, text, count=1)
@@ -48,7 +51,7 @@ for lab, s in subs:
         rows = ''.join(
             f'<div class="yr"><b>{y}</b><div class="bt">' + ''.join(
                 f'<a class="pb{" m" if p["t"]=="MCQ" else ""}" href="{E(p["l"])}" data-code="{code}" data-subject="{E(s["name"])}" data-year="{y}" data-type="{E(p["t"])}" data-set="{E(p["s"])}" data-ay="{E(lab)}" target="_blank" rel="noopener noreferrer">{E(p["t"])}{(" " + E(p["s"].replace("Set ",""))) if p["s"] else ""}</a>'
-                for p in s['papers'][y]) + '</div></div>'
+                for p in s['papers'][y]) + ('' if any(p["t"] == "Written" for p in s['papers'][y]) else '<span class="na">Written: coming soon</span>') + '</div></div>'
             for y in sorted(s['papers'], reverse=True))
         body = f'<div class="acc open"><div class="body"><div>{rows}</div></div></div>'
     else:
@@ -74,7 +77,7 @@ ix = re.sub(r'<title>.*?</title>', '', ix, flags=re.S) if '<!--SEO-->' not in ix
 if '<!--SEO-->' in ix: ix = swap(ix, '<!--SEO-->', '<!--/SEO-->', meta(t, d, '/'))
 else: ix = ix.replace('<meta name="theme-color" content="#f7f2e7">', '<meta name="theme-color" content="#f7f2e7">\n' + meta(t, d, '/'), 1)
 fb = '<!--SSR--><div class="page"><h1>RMU B.Sc. Nursing Question Bank</h1><p class="sub">' + E(d) + '</p>' + ''.join(
-    f'<h2 class="sec">{E(g["label"])}</h2><p>' + ' · '.join(f'<a href="subject/{s["code"].lower()}.html">{E(s["name"])}</a>' for s in g["subjects"] if n(s) or s.get("new")) + '</p>' for g in P) + '</div><!--/SSR-->'
+    f'<h2 class="sec">{E(g["label"])}</h2><p>' + ' · '.join(f'<a href="subject/{s["code"].lower()}.html">{E(s["name"])}</a>' for s in g["subjects"] if n(s) or s.get("new")) + '</p>' for g in P if any(n(s) or s.get("new") for s in g["subjects"])) + '</div><!--/SSR-->'
 ix = re.sub(r'<main id="app">.*?</main>', lambda m: '<main id="app">' + fb + '</main>', ix, count=1, flags=re.S)
 if '<!--SUBS-->' in ix: ix = swap(ix, '<!--SUBS-->', '<!--/SUBS-->', subs_nav(''))
 else: ix = ix.replace('<footer>', subs_nav('') + '\n<footer>', 1)

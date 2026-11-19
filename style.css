@@ -20,7 +20,6 @@ main{max-width:880px;margin:0 auto;padding:18px 16px 24px;min-height:70vh}
 .hero:after{content:"\2702";position:absolute;top:-13px;right:22px;background:var(--bg);padding:0 4px;font-size:1.1rem;line-height:1}
 .hero h1{font-size:1.8rem;line-height:1.15}
 .hero p{margin:0;color:var(--soft);line-height:1.55;font-size:.95rem;max-width:520px}
-.lot{display:none}
 .cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--amber);color:#1f1b18;border:1.5px solid #1f1b18;font-weight:700;padding:12px 22px;border-radius:8px;text-decoration:none;min-height:44px;transition:transform .12s;box-shadow:3px 3px 0 #1f1b18}
 .cta:active{transform:translate(2px,2px);box-shadow:1px 1px 0 #1f1b18}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
