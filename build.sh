@@ -5,5 +5,5 @@
 # Optional: SITE_URL=https://your-domain ./build.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ "${1:-}" != "" ]; then python3 tools/build_data.py "$1"; fi
+if [ "${1:-}" != "" ]; then python3 tools/build_data.py "$@"; fi
 python3 tools/build_pages.py

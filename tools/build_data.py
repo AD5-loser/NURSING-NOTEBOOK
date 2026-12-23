@@ -6,6 +6,9 @@ Rows with an empty Drive Link are skipped.
 The CSV is validated first; nothing is written if any row is invalid."""
 import csv, json, re, sys
 from collections import defaultdict
+force = '--force' in sys.argv
+if force:
+    sys.argv.remove('--force')
 if len(sys.argv) < 2:
     sys.exit('Usage: python3 tools/build_data.py path/to/Master_Database.csv')
 csv_path = sys.argv[1]
@@ -45,6 +48,10 @@ for i, r in enumerate(reader, start=2):  # row 1 is the header
 if errors:
     sys.exit('CSV not applied, fix these first:\n  ' + '\n  '.join(errors))
 
+old = sum(len(v) for y in program for s in y['subjects'] for v in s['papers'].values())
+new = sum(len(v) for s in papers.values() for v in s.values())
+if not new or (new < old and not force):
+    sys.exit('CSV not applied: it has %d papers, data.js has %d. Use --force if the removal is intended.' % (new, old))
 for y in program:
     for s in y['subjects']:
         by = papers.get(s['code'], {})

@@ -21,7 +21,7 @@
     if(host)host.appendChild(btn);else{btn.classList.add('inst-fixed');document.body.appendChild(btn)}
     btn.addEventListener('click',function(){
       if(dp){T('install_click',{method:'prompt'});dp.prompt();dp.userChoice.then(function(c){T('install_prompt_result',{outcome:c.outcome})}).finally(function(){dp=null});return}
-      var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);T('install_click',{method:ios?'ios_help':'manual_help'});
+      var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(/macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1);T('install_click',{method:ios?'ios_help':'manual_help'});
       var ov=document.createElement('div');ov.className='inst-ov';
       ov.innerHTML='<div class="inst-box" role="dialog" aria-modal="true"><h3>Install Nursing Notebook</h3><p>'+(ios?'Tap <b>Share</b> in Safari, then choose <b>Add to Home Screen</b>.':'Open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.')+'</p><button class="b-dark inst-ok" type="button">Got it</button></div>';
       ov.addEventListener('click',function(e){if(e.target===ov||e.target.tagName==='BUTTON')ov.remove()});

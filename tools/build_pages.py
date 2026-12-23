@@ -59,7 +59,7 @@ for lab, s in subs:
     page = f'''<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">{GTM_HEAD}{GA_HEAD}{PWA_HEAD}<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7f2e7">
 {meta(title, desc, "/subject/" + code.lower() + ".html")}<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../style.css"></head><body>{GTM_BODY}
 <header class="top"><div class="top-in"><a class="brand" href="../index.html#home">{ICON}Nursing Notebook</a>
-<nav class="dnav" aria-label="Main"><a href="../index.html#home">Home</a><a href="../index.html#questions">Questions</a><a href="../exam-system.html">Exam System</a><a href="../about.html">About</a></nav></div></header>
+<nav class="dnav" aria-label="Main"><a href="../index.html#home">Home</a><a href="../index.html#questions">Questions</a><a href="../exam-system.html">Exam System</a><a href="https://anaba5is.github.io/anatomy-studio/?body=male" target="_blank" rel="noopener">3D Body</a><a href="../about.html">About</a></nav></div></header>
 <main><div class="page"><p class="sub"><a href="../index.html#questions">Questions</a> / {E(lab)}</p>
 <h1 style="margin:6px 0 4px">{E(s["name"])} ({code}) Question Papers</h1>
 <p class="sub" style="margin-bottom:14px">RMU B.Sc. in Nursing, {E(lab)}. Past written and MCQ papers by exam year.</p>
