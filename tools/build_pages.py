@@ -16,6 +16,7 @@ GA_HEAD = '<!-- Google tag (gtag.js) --><script>(function(){try{var q=location.s
 PWA_HEAD = '<link rel="manifest" href="../manifest.webmanifest"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><script src="../pwa.js"></script><script src="../track.js"></script>'
 GTM_BODY = '<!-- Google Tag Manager (noscript) --><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-WJN2GFMW" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript><!-- End Google Tag Manager (noscript) -->'
 
+IMG = SITE + '/og-image.png'
 def n(s): return sum(len(v) for v in s['papers'].values())
 subs = [(g['label'], s) for g in P for s in g['subjects'] if n(s) or s.get('new')]
 total = sum(n(s) for _, s in subs)
@@ -25,7 +26,9 @@ def meta(title, desc, path):
     return (f'<!--SEO--><title>{E(title)}</title><meta name="description" content="{E(desc)}">'
             f'<link rel="canonical" href="{u}"><meta property="og:type" content="website"><meta property="og:site_name" content="Nursing Notebook">'
             f'<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:url" content="{u}">'
-            f'<meta name="twitter:card" content="summary"><!--/SEO-->')
+            f'<meta property="og:image" content="{IMG}"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">'
+            f'<meta property="og:image:alt" content="Nursing Notebook: RMU B.Sc. Nursing Question Bank">'
+            f'<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{IMG}"><!--/SEO-->')
 def swap(text, a, b, new):
     pat = re.compile(re.escape(a) + r'.*?' + re.escape(b), re.S)
     return pat.sub(lambda m: new, text, count=1)
