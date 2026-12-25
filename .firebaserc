@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "cryptic-electron-43x0l",
+    "production": "cryptic-electron-43x0l"
+  }
+}

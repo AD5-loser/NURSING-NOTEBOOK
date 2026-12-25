@@ -1,0 +1,38 @@
+# Manual / Automated deployment template for Google Cloud Run.
+# NOTE: Do NOT enable until you configure Workload Identity Federation secrets in GitHub:
+#   GCP_WORKLOAD_IDENTITY_PROVIDER, GCP_SERVICE_ACCOUNT
+name: deploy-cloud-run
+on:
+  workflow_dispatch:
+env:
+  PROJECT_ID: cryptic-electron-43x0l
+  REGION: asia-south1
+  SERVICE: nursing-notebook
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Verify generated SEO files
+        run: |
+          python3 tools/build_pages.py
+          git diff --exit-code
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v2
+      - name: Deploy to Cloud Run
+        run: |
+          gcloud run deploy "$SERVICE" \
+            --source=. \
+            --project="$PROJECT_ID" \
+            --region="$REGION" \
+            --allow-unauthenticated \
+            --quiet

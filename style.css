@@ -144,3 +144,17 @@ footer{text-align:center;font-size:.8rem;color:var(--soft);padding:10px 16px 20p
 .inst-box p{margin:0 0 16px;color:var(--soft);line-height:1.55;font-size:.92rem}
 .inst-box p b{color:var(--ink)}
 .inst-ok{width:100%;flex:none}
+
+/* Live announcements & study resources */
+#live-notices{display:grid;gap:10px;margin-bottom:14px}
+.notice{background:var(--white);border:1.5px dashed var(--bd);border-left:5px solid #1f1b18;border-radius:4px;padding:12px 14px;display:grid;gap:4px}
+.notice-warning{background:#fff8e1;border-left-color:#e6a100}
+.notice-important{background:#fde8e6;border-left-color:var(--red)}
+.notice p{margin:0;color:var(--soft);font-size:.9rem;line-height:1.45}
+.notice a{font-weight:700;font-size:.86rem}
+.res-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.res-grid{grid-template-columns:1fr 1fr}}
+.res-card{background:var(--white);border:1.5px dashed var(--bd);border-radius:4px;padding:14px;text-decoration:none;color:var(--ink);display:grid;gap:6px;justify-items:start;transition:transform .12s}
+.res-card:active{transform:scale(.98)}
+.res-card b{font-size:.98rem}
+.res-card small{color:var(--soft);font-size:.84rem;line-height:1.4}

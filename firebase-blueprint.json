@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "AcademicYear": {
+      "title": "Academic Year",
+      "description": "Academic year tab (1st to 4th Year)",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "description": "Display label such as 1st Year", "maxLength": 40 },
+        "order": { "type": "number", "description": "Display sort order starting at 0" },
+        "status": { "type": "string", "description": "published or draft", "pattern": "^(published|draft)$" },
+        "updatedAt": { "type": "timestamp", "description": "Last update timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin UID", "maxLength": 128 }
+      },
+      "required": ["label", "order", "status", "updatedAt", "updatedBy"]
+    },
+    "Subject": {
+      "title": "Subject",
+      "description": "Course subject with BNMC code",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Subject name", "maxLength": 120 },
+        "code": { "type": "string", "description": "BNMC subject code", "maxLength": 20, "pattern": "^[A-Z0-9-]+$" },
+        "yearId": { "type": "string", "description": "Academic year document ID", "maxLength": 40 },
+        "category": { "type": "string", "description": "General, Foundational, or Professional", "pattern": "^(General|Foundational|Professional)$" },
+        "isNew": { "type": "boolean", "description": "True if new subject with no previous papers" },
+        "order": { "type": "number", "description": "Sort order inside academic year" },
+        "status": { "type": "string", "description": "published or draft", "pattern": "^(published|draft)$" },
+        "updatedAt": { "type": "timestamp", "description": "Last update timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin UID", "maxLength": 128 }
+      },
+      "required": ["name", "code", "yearId", "category", "isNew", "order", "status", "updatedAt", "updatedBy"]
+    },
+    "Paper": {
+      "title": "Question Paper",
+      "description": "Past board exam question paper hosted on Google Drive",
+      "type": "object",
+      "properties": {
+        "subjectCode": { "type": "string", "description": "Subject code such as B124", "maxLength": 20, "pattern": "^[A-Z0-9-]+$" },
+        "subjectName": { "type": "string", "description": "Subject display name", "maxLength": 120 },
+        "yearId": { "type": "string", "description": "Academic year ID", "maxLength": 40 },
+        "examYear": { "type": "number", "description": "Exam year between 2000 and 2100" },
+        "type": { "type": "string", "description": "Written or MCQ", "pattern": "^(Written|MCQ)$" },
+        "set": { "type": "string", "description": "Optional set label such as Set A", "maxLength": 40 },
+        "driveLink": { "type": "string", "description": "Google Drive share link", "maxLength": 1000, "pattern": "^https://drive[.]google[.]com/" },
+        "status": { "type": "string", "description": "published or draft", "pattern": "^(published|draft)$" },
+        "createdAt": { "type": "timestamp", "description": "Creation timestamp" },
+        "updatedAt": { "type": "timestamp", "description": "Last update timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin UID", "maxLength": 128 }
+      },
+      "required": ["subjectCode", "subjectName", "yearId", "examYear", "type", "set", "driveLink", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Resource": {
+      "title": "Study Resource",
+      "description": "Book, PDF, note, or external learning link",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Resource title", "maxLength": 140 },
+        "category": { "type": "string", "description": "Book, PDF, Notes, or Link", "pattern": "^(Book|PDF|Notes|Link)$" },
+        "subjectCode": { "type": "string", "description": "Optional subject code", "maxLength": 20 },
+        "yearId": { "type": "string", "description": "Optional academic year ID", "maxLength": 40 },
+        "url": { "type": "string", "description": "Resource URL", "maxLength": 1000, "pattern": "^https?://" },
+        "description": { "type": "string", "description": "Short resource description", "maxLength": 500 },
+        "status": { "type": "string", "description": "published or draft", "pattern": "^(published|draft)$" },
+        "createdAt": { "type": "timestamp", "description": "Creation timestamp" },
+        "updatedAt": { "type": "timestamp", "description": "Last update timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin UID", "maxLength": 128 }
+      },
+      "required": ["title", "category", "subjectCode", "yearId", "url", "description", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Website notice shown to visitors",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Notice headline", "maxLength": 140 },
+        "body": { "type": "string", "description": "Notice message", "maxLength": 1000 },
+        "type": { "type": "string", "description": "info, warning, or important", "pattern": "^(info|warning|important)$" },
+        "linkUrl": { "type": "string", "description": "Optional link URL", "maxLength": 1000 },
+        "status": { "type": "string", "description": "published or draft", "pattern": "^(published|draft)$" },
+        "createdAt": { "type": "timestamp", "description": "Creation timestamp" },
+        "updatedAt": { "type": "timestamp", "description": "Last update timestamp" },
+        "updatedBy": { "type": "string", "description": "Admin UID", "maxLength": 128 }
+      },
+      "required": ["title", "body", "type", "linkUrl", "status", "createdAt", "updatedAt", "updatedBy"]
+    },
+    "ActivityLog": {
+      "title": "Activity Log",
+      "description": "Admin audit trail of dashboard actions",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "description": "Action verb", "maxLength": 60 },
+        "entityType": { "type": "string", "description": "Collection or entity type", "maxLength": 40 },
+        "entityId": { "type": "string", "description": "Target document ID", "maxLength": 100 },
+        "summary": { "type": "string", "description": "Human-readable description", "maxLength": 300 },
+        "actorUid": { "type": "string", "description": "Admin UID", "maxLength": 128 },
+        "actorEmail": { "type": "string", "description": "Admin email", "maxLength": 320 },
+        "createdAt": { "type": "timestamp", "description": "Action timestamp" }
+      },
+      "required": ["action", "entityType", "entityId", "summary", "actorUid", "actorEmail", "createdAt"]
+    },
+    "AnalyticsDaily": {
+      "title": "Daily Analytics",
+      "description": "Server-aggregated daily visitor and click counters",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "description": "UTC date YYYY-MM-DD", "maxLength": 10 },
+        "visits": { "type": "number", "description": "Estimated page visits" },
+        "paperClicks": { "type": "number", "description": "Paper button clicks" },
+        "resourceClicks": { "type": "number", "description": "Resource link clicks" },
+        "updatedAt": { "type": "timestamp", "description": "Last aggregation timestamp" }
+      },
+      "required": ["date", "visits", "paperClicks", "resourceClicks", "updatedAt"]
+    },
+    "AnalyticsSubject": {
+      "title": "Subject Analytics",
+      "description": "Server-aggregated clicks per subject",
+      "type": "object",
+      "properties": {
+        "subjectCode": { "type": "string", "description": "BNMC subject code", "maxLength": 20 },
+        "subjectName": { "type": "string", "description": "Subject name", "maxLength": 120 },
+        "clicks": { "type": "number", "description": "Total clicks" },
+        "updatedAt": { "type": "timestamp", "description": "Last aggregation timestamp" }
+      },
+      "required": ["subjectCode", "subjectName", "clicks", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/academic_years/{yearId}": {
+      "schema": "AcademicYear",
+      "description": "Academic years (1st to 4th Year)"
+    },
+    "/subjects/{subjectId}": {
+      "schema": "Subject",
+      "description": "Subjects mapped to academic years"
+    },
+    "/papers/{paperId}": {
+      "schema": "Paper",
+      "description": "Question paper records with Drive links"
+    },
+    "/resources/{resourceId}": {
+      "schema": "Resource",
+      "description": "Books, PDFs, notes, and learning links"
+    },
+    "/announcements/{noticeId}": {
+      "schema": "Announcement",
+      "description": "Public website notices and announcements"
+    },
+    "/activity_logs/{logId}": {
+      "schema": "ActivityLog",
+      "description": "Admin-only audit log entries"
+    },
+    "/analytics_daily/{dateKey}": {
+      "schema": "AnalyticsDaily",
+      "description": "Server-written daily analytics (admin read only)"
+    },
+    "/analytics_subjects/{code}": {
+      "schema": "AnalyticsSubject",
+      "description": "Server-written subject click counts (admin read only)"
+    }
+  }
+}

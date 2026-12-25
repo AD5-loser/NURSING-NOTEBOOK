@@ -1,0 +1,189 @@
+rules_version = '2';
+
+// Assumed Data Model:
+//   academic_years/{yearId}: label (string <=40), order (int 0..20), status ('published'|'draft'), updatedAt (timestamp), updatedBy (string <=128)
+//   subjects/{subjectId}: name (string <=120), code (string 2..20 ^[A-Z0-9-]+$), yearId (string <=40), category ('General'|'Foundational'|'Professional'), isNew (bool), order (int 0..100), status ('published'|'draft'), updatedAt (timestamp), updatedBy (string <=128)
+//   papers/{paperId}: subjectCode (string 2..20), subjectName (string <=120), yearId (string <=40), examYear (int 2000..2100), type ('Written'|'MCQ'), set (string <=40), driveLink (https://drive.google.com/... <=1000), status ('published'|'draft'), createdAt (timestamp), updatedAt (timestamp), updatedBy (string <=128)
+//   resources/{resourceId}: title (string <=140), category ('Book'|'PDF'|'Notes'|'Link'), subjectCode (string <=20), yearId (string <=40), url (http(s):// <=1000), description (string <=500), status ('published'|'draft'), createdAt (timestamp), updatedAt (timestamp), updatedBy (string <=128)
+//   announcements/{noticeId}: title (string <=140), body (string <=1000), type ('info'|'warning'|'important'), linkUrl ('' or http(s):// <=1000), status ('published'|'draft'), createdAt (timestamp), updatedAt (timestamp), updatedBy (string <=128)
+//   activity_logs/{logId}: action (string <=60), entityType (string <=40), entityId (string <=100), summary (string <=300), actorUid (string <=128), actorEmail (string <=320), createdAt (timestamp)
+//   analytics_daily/{dateKey}: server-written via Admin SDK only
+//   analytics_subjects/{code}: server-written via Admin SDK only
+//
+// Access Matrix:
+//   academic_years, subjects, papers, resources, announcements ->
+//     get/list: public if status == 'published', OR admin (all statuses)
+//     create/update/delete: admin only (tukitaki2025@gmail.com with email_verified == true)
+//   activity_logs ->
+//     get/list/create: admin only (actorUid == request.auth.uid, actorEmail == request.auth.token.email)
+//     update/delete: denied (immutable audit log)
+//   analytics_daily, analytics_subjects ->
+//     get/list: admin only
+//     create/update/delete: denied (server-only via Admin SDK)
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated()
+        && request.auth.token.email == 'tukitaki2025@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidStatus(s) {
+      return s is string && (s == 'published' || s == 'draft');
+    }
+
+    function isValidCode(c) {
+      return c is string && c.size() >= 2 && c.size() <= 20 && c.matches("^[A-Z0-9-]+$");
+    }
+
+    function isValidDriveLink(url) {
+      return url is string && url.size() <= 1000 && url.matches("^https://drive[.]google[.]com/.*");
+    }
+
+    function isValidHttpUrl(url) {
+      return url is string && url.size() <= 1000 && (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isValidAcademicYear(data) {
+      return data.keys().hasAll(['label', 'order', 'status', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['label', 'order', 'status', 'updatedAt', 'updatedBy'])
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 40
+        && data.order is number && data.order >= 0 && data.order <= 20
+        && isValidStatus(data.status)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidSubject(data) {
+      return data.keys().hasAll(['name', 'code', 'yearId', 'category', 'isNew', 'order', 'status', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['name', 'code', 'yearId', 'category', 'isNew', 'order', 'status', 'updatedAt', 'updatedBy'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && isValidCode(data.code)
+        && data.yearId is string && data.yearId.size() >= 1 && data.yearId.size() <= 40
+        && data.category is string && (data.category == 'General' || data.category == 'Foundational' || data.category == 'Professional')
+        && data.isNew is bool
+        && data.order is number && data.order >= 0 && data.order <= 100
+        && isValidStatus(data.status)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidPaper(data) {
+      return data.keys().hasAll(['subjectCode', 'subjectName', 'yearId', 'examYear', 'type', 'set', 'driveLink', 'status', 'createdAt', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['subjectCode', 'subjectName', 'yearId', 'examYear', 'type', 'set', 'driveLink', 'status', 'createdAt', 'updatedAt', 'updatedBy'])
+        && isValidCode(data.subjectCode)
+        && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120
+        && data.yearId is string && data.yearId.size() >= 1 && data.yearId.size() <= 40
+        && data.examYear is number && data.examYear >= 2000 && data.examYear <= 2100
+        && data.type is string && (data.type == 'Written' || data.type == 'MCQ')
+        && data.set is string && data.set.size() <= 40
+        && isValidDriveLink(data.driveLink)
+        && isValidStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidResource(data) {
+      return data.keys().hasAll(['title', 'category', 'subjectCode', 'yearId', 'url', 'description', 'status', 'createdAt', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['title', 'category', 'subjectCode', 'yearId', 'url', 'description', 'status', 'createdAt', 'updatedAt', 'updatedBy'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category is string && (data.category == 'Book' || data.category == 'PDF' || data.category == 'Notes' || data.category == 'Link')
+        && data.subjectCode is string && data.subjectCode.size() <= 20
+        && data.yearId is string && data.yearId.size() <= 40
+        && isValidHttpUrl(data.url)
+        && data.description is string && data.description.size() <= 500
+        && isValidStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidAnnouncement(data) {
+      return data.keys().hasAll(['title', 'body', 'type', 'linkUrl', 'status', 'createdAt', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['title', 'body', 'type', 'linkUrl', 'status', 'createdAt', 'updatedAt', 'updatedBy'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && data.type is string && (data.type == 'info' || data.type == 'warning' || data.type == 'important')
+        && data.linkUrl is string && (data.linkUrl == '' || isValidHttpUrl(data.linkUrl))
+        && isValidStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['action', 'entityType', 'entityId', 'summary', 'actorUid', 'actorEmail', 'createdAt'])
+        && data.keys().hasOnly(['action', 'entityType', 'entityId', 'summary', 'actorUid', 'actorEmail', 'createdAt'])
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 60
+        && data.entityType is string && data.entityType.size() >= 1 && data.entityType.size() <= 40
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 100
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
+        && data.actorUid is string && data.actorUid == request.auth.uid && data.actorUid.size() <= 128
+        && data.actorEmail is string && data.actorEmail == request.auth.token.email && data.actorEmail.size() <= 320
+        && data.createdAt is timestamp;
+    }
+
+    match /academic_years/{yearId} {
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow create, update: if isAdmin() && isValidAcademicYear(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /subjects/{subjectId} {
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow create, update: if isAdmin() && isValidSubject(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /papers/{paperId} {
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidPaper(request.resource.data);
+      allow update: if isAdmin() && isValidPaper(request.resource.data) && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /resources/{resourceId} {
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidResource(request.resource.data);
+      allow update: if isAdmin() && isValidResource(request.resource.data) && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /announcements/{noticeId} {
+      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow create: if isAdmin() && isValidAnnouncement(request.resource.data);
+      allow update: if isAdmin() && isValidAnnouncement(request.resource.data) && areImmutableFieldsUnchanged(['createdAt']);
+      allow delete: if isAdmin();
+    }
+
+    match /activity_logs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidActivityLog(request.resource.data);
+      allow update, delete: if false;
+    }
+
+    match /analytics_daily/{dateKey} {
+      allow get, list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /analytics_subjects/{code} {
+      allow get, list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

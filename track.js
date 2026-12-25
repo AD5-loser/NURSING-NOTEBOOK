@@ -13,12 +13,35 @@
     if(a.closest('.links'))return 'about_links';
     return page();
   }
+  function beacon(event,extra){
+    try{
+      if(localStorage.getItem('nnb_no_track')==='1')return;
+      var payload=JSON.stringify(Object.assign({event:event},extra||{}));
+      if(navigator.sendBeacon){
+        var blob=new Blob([payload],{type:'application/json'});
+        navigator.sendBeacon('/api/track',blob);
+      }else{
+        fetch('/api/track',{method:'POST',headers:{'Content-Type':'application/json'},body:payload,keepalive:true}).catch(function(){});
+      }
+    }catch(e){}
+  }
+  try{
+    if(!sessionStorage.getItem('nnb_visited')&&!/^\/admin/.test(location.pathname)){
+      sessionStorage.setItem('nnb_visited','1');
+      beacon('visit');
+    }
+  }catch(e){}
   document.addEventListener('click',function(e){
     var a=e.target&&e.target.closest?e.target.closest('a,button'):null;
     if(!a)return;
     if(a.classList.contains('pb')){
       var d=a.dataset;
       ev('paper_open',{subject_code:d.code||'',subject_name:d.subject||'',exam_year:d.year||'',paper_type:d.type||'',paper_set:d.set||'',academic_year:d.ay||'',source_page:page()});
+      beacon('paper_click',{subjectCode:d.code||'',subjectName:d.subject||''});
+      return;
+    }
+    if(a.classList.contains('res-card')){
+      beacon('resource_click');
       return;
     }
     if(a.id==='pb'){if(/View/.test(a.textContent))ev('exam_pdf_view',{mode:'inline'});return}

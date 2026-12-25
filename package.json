@@ -1,0 +1,17 @@
+{
+  "name": "nursing-notebook",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Nursing Notebook hybrid static + dynamic question bank and admin dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check app.js && node --check track.js && node --check js/firebase-config.js && node --check js/firebase-db.js && node --check js/admin.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

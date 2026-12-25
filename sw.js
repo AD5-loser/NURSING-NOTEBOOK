@@ -1,5 +1,5 @@
 /* Nursing Notebook service worker: network-first so updates appear immediately, cache fallback for offline. */
-const CACHE = 'nnb-v3';
+const CACHE = 'nnb-v4';
 const SHELL = ['./','index.html','about.html','exam-system.html','style.css','app.js','data.js','pwa.js','track.js','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
@@ -11,6 +11,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const r = e.request, url = new URL(r.url);
   if (r.method !== 'GET' || url.origin !== location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname === '/admin' || url.pathname === '/admin.html' || url.pathname === '/firebase-applet-config.json') return;
   const net = fetch(r);
   e.waitUntil(net.then(res => {
     if (!res.ok || url.search) return;
