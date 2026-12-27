@@ -6,32 +6,84 @@ function esc(t) {
 }
 
 function buildProgramFromFirestore(years, subjects, papers) {
-  if (!years.length || !subjects.length) return null;
-  const papersBySubj = {};
-  for (const p of papers) {
-    const code = p.subjectCode;
-    const yr = String(p.examYear);
-    if (!papersBySubj[code]) papersBySubj[code] = {};
-    if (!papersBySubj[code][yr]) papersBySubj[code][yr] = [];
-    papersBySubj[code][yr].push({ t: p.type, s: p.set || '', l: p.driveLink });
-  }
-  Object.values(papersBySubj).forEach((byYear) => {
-    Object.values(byYear).forEach((list) => {
-      list.sort((a, b) => (a.t !== 'Written') - (b.t !== 'Written') || a.s.localeCompare(b.s));
-    });
+  const base = (typeof window.PROGRAM !== 'undefined' && Array.isArray(window.PROGRAM))
+    ? JSON.parse(JSON.stringify(window.PROGRAM))
+    : [];
+
+  if (!years.length && !subjects.length && !papers.length) return base.length ? base : null;
+
+  const yearIndex = new Map();
+  base.forEach((y, i) => yearIndex.set(y.label.trim().toLowerCase(), i));
+
+  // Merge academic years from Firestore
+  years.forEach((y) => {
+    const key = String(y.label || '').trim().toLowerCase();
+    if (!key) return;
+    if (!yearIndex.has(key)) {
+      yearIndex.set(key, base.length);
+      base.push({ label: y.label, subjects: [] });
+    }
   });
 
-  return years.map((y) => ({
-    label: y.label,
-    subjects: subjects
-      .filter((s) => s.yearId === y.id)
-      .map((s) => ({
-        name: s.name,
+  // Build map from yearId -> label for linking subjects/papers
+  const yearIdToLabel = {};
+  years.forEach((y) => { yearIdToLabel[y.id] = y.label; });
+
+  const findSubject = (code) => {
+    const upper = String(code || '').trim().toUpperCase();
+    for (const y of base) {
+      const s = y.subjects.find((x) => String(x.code || '').trim().toUpperCase() === upper);
+      if (s) return s;
+    }
+    return null;
+  };
+
+  // Merge subjects from Firestore (preserving static papers)
+  subjects.forEach((s) => {
+    const existing = findSubject(s.code);
+    if (existing) {
+      if (s.name) existing.name = s.name;
+      if (s.category) existing.category = s.category;
+      if (typeof s.isNew === 'boolean') existing.new = s.isNew;
+      return;
+    }
+    const label = yearIdToLabel[s.yearId] || '';
+    const yi = label ? yearIndex.get(label.trim().toLowerCase()) : undefined;
+    const targetYear = yi !== undefined ? base[yi] : base[0];
+    if (targetYear) {
+      targetYear.subjects.push({
+        name: s.name || s.code,
         code: s.code,
+        ...(s.category ? { category: s.category } : {}),
         ...(s.isNew ? { new: true } : {}),
-        papers: papersBySubj[s.code] || {},
-      })),
-  }));
+        papers: {},
+      });
+    }
+  });
+
+  // Merge papers from Firestore (deduplicating by type + set + link)
+  papers.forEach((p) => {
+    const yr = String(p.examYear);
+    let subj = findSubject(p.subjectCode);
+    if (!subj) {
+      const label = yearIdToLabel[p.yearId] || '';
+      const yi = label ? yearIndex.get(label.trim().toLowerCase()) : undefined;
+      const targetYear = yi !== undefined ? base[yi] : base[0];
+      if (!targetYear) return;
+      subj = { name: p.subjectName || p.subjectCode, code: p.subjectCode, papers: {} };
+      targetYear.subjects.push(subj);
+    }
+    if (!subj.papers) subj.papers = {};
+    if (!subj.papers[yr]) subj.papers[yr] = [];
+    const setVal = p.set || '';
+    const dupIdx = subj.papers[yr].findIndex((x) => x.t === p.type && (x.s || '') === setVal);
+    const entry = { t: p.type, s: setVal, l: p.driveLink };
+    if (dupIdx >= 0) subj.papers[yr][dupIdx] = entry;
+    else subj.papers[yr].push(entry);
+    subj.papers[yr].sort((a, b) => (a.t !== 'Written') - (b.t !== 'Written') || a.s.localeCompare(b.s));
+  });
+
+  return base;
 }
 
 function renderNotices(notices) {

@@ -124,10 +124,11 @@ function utcDateKey() {
 }
 
 async function handleTrack(req, res) {
-  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown')
-    .toString()
-    .split(',')[0]
-    .trim();
+  const xff = (req.headers['x-forwarded-for'] || '').toString();
+  const xffParts = xff.split(',').map((s) => s.trim()).filter(Boolean);
+  const ip = xffParts.length
+    ? xffParts[xffParts.length - 1]
+    : (req.socket.remoteAddress || 'unknown');
   if (isRateLimited(ip)) {
     return sendJson(res, 429, { ok: false, error: 'Too many requests' });
   }

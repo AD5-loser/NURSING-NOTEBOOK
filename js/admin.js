@@ -202,10 +202,10 @@ function renderOverview() {
     </div>`;
 }
 
-function renderPapers() {
+function getFilteredPapers() {
   const { paperSearch, paperYear, paperStatus } = state.filters;
   const q = paperSearch.trim().toLowerCase();
-  const rows = state.data.papers
+  return state.data.papers
     .filter((p) => {
       if (paperYear && p.yearId !== paperYear) return false;
       if (paperStatus && p.status !== paperStatus) return false;
@@ -215,8 +215,35 @@ function renderPapers() {
       return true;
     })
     .sort((a, b) => (b.examYear - a.examYear) || a.subjectCode.localeCompare(b.subjectCode));
+}
 
+function renderPaperRowsHtml(rows) {
   const yearMap = Object.fromEntries(state.data.academicYears.map((y) => [y.id, y.label]));
+  return rows.length
+    ? rows
+        .map(
+          (p) => `<tr>
+            <td><strong>${esc(p.subjectName)}</strong><br><span class="sub">${esc(p.subjectCode)}</span></td>
+            <td>${esc(yearMap[p.yearId] || p.yearId)}</td>
+            <td><b>${esc(p.examYear)}</b></td>
+            <td>${esc(p.type)}${p.set ? ' · ' + esc(p.set) : ''}</td>
+            <td><span class="adm-status ${esc(p.status)}">${esc(p.status)}</span></td>
+            <td>
+              <div class="adm-actions">
+                <a class="adm-icon-btn" href="${esc(p.driveLink)}" target="_blank" rel="noopener noreferrer">Open</a>
+                <button class="adm-icon-btn" data-edit-paper="${esc(p.id)}" type="button">Edit</button>
+                <button class="adm-icon-btn del" data-del-paper="${esc(p.id)}" type="button">Delete</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('')
+    : '<tr><td colspan="6" style="text-align:center;padding:20px">No papers match your filter.</td></tr>';
+}
+
+function renderPapers() {
+  const { paperSearch, paperYear, paperStatus } = state.filters;
+  const rows = getFilteredPapers();
 
   return `<div class="adm-toolbar">
       <div class="adm-filters">
@@ -233,46 +260,52 @@ function renderPapers() {
       </div>
       <button id="addPaperBtn" class="cta adm-sm-btn" type="button">+ Add Paper</button>
     </div>
-    <p class="sub">Showing ${rows.length} of ${state.data.papers.length} papers</p>
+    <p id="paperCount" class="sub">Showing ${rows.length} of ${state.data.papers.length} papers</p>
     <div class="adm-table-wrap">
       <table class="adm-table">
         <thead><tr><th>Subject</th><th>Academic Year</th><th>Exam Year</th><th>Type / Set</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>
-          ${
-            rows.length
-              ? rows
-                  .map(
-                    (p) => `<tr>
-                      <td><strong>${esc(p.subjectName)}</strong><br><span class="sub">${esc(p.subjectCode)}</span></td>
-                      <td>${esc(yearMap[p.yearId] || p.yearId)}</td>
-                      <td><b>${esc(p.examYear)}</b></td>
-                      <td>${esc(p.type)}${p.set ? ' · ' + esc(p.set) : ''}</td>
-                      <td><span class="adm-status ${esc(p.status)}">${esc(p.status)}</span></td>
-                      <td>
-                        <div class="adm-actions">
-                          <a class="adm-icon-btn" href="${esc(p.driveLink)}" target="_blank" rel="noopener noreferrer">Open</a>
-                          <button class="adm-icon-btn" data-edit-paper="${esc(p.id)}" type="button">Edit</button>
-                          <button class="adm-icon-btn del" data-del-paper="${esc(p.id)}" type="button">Delete</button>
-                        </div>
-                      </td>
-                    </tr>`
-                  )
-                  .join('')
-              : '<tr><td colspan="6" style="text-align:center;padding:20px">No papers match your filter.</td></tr>'
-          }
+        <tbody id="paperTableBody">
+          ${renderPaperRowsHtml(rows)}
         </tbody>
       </table>
     </div>`;
 }
 
-function renderResources() {
+function getFilteredResources() {
   const { resourceSearch, resourceCategory } = state.filters;
   const q = resourceSearch.trim().toLowerCase();
-  const rows = state.data.resources.filter((r) => {
+  return state.data.resources.filter((r) => {
     if (resourceCategory && r.category !== resourceCategory) return false;
     if (q && !(r.title.toLowerCase().includes(q) || (r.subjectCode || '').toLowerCase().includes(q))) return false;
     return true;
   });
+}
+
+function renderResourceRowsHtml(rows) {
+  return rows.length
+    ? rows
+        .map(
+          (r) => `<tr>
+            <td><strong>${esc(r.title)}</strong><br><span class="sub">${esc((r.description || '').slice(0, 80))}</span></td>
+            <td>${esc(r.category)}</td>
+            <td>${esc(r.subjectCode || 'General')}</td>
+            <td><span class="adm-status ${esc(r.status)}">${esc(r.status)}</span></td>
+            <td>
+              <div class="adm-actions">
+                <a class="adm-icon-btn" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open</a>
+                <button class="adm-icon-btn" data-edit-res="${esc(r.id)}" type="button">Edit</button>
+                <button class="adm-icon-btn del" data-del-res="${esc(r.id)}" type="button">Delete</button>
+              </div>
+            </td>
+          </tr>`
+        )
+        .join('')
+    : '<tr><td colspan="5" style="text-align:center;padding:20px">No resources added yet.</td></tr>';
+}
+
+function renderResources() {
+  const { resourceSearch, resourceCategory } = state.filters;
+  const rows = getFilteredResources();
 
   return `<div class="adm-toolbar">
       <div class="adm-filters">
@@ -287,28 +320,8 @@ function renderResources() {
     <div class="adm-table-wrap">
       <table class="adm-table">
         <thead><tr><th>Title</th><th>Category</th><th>Subject</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody>
-          ${
-            rows.length
-              ? rows
-                  .map(
-                    (r) => `<tr>
-                      <td><strong>${esc(r.title)}</strong><br><span class="sub">${esc((r.description || '').slice(0, 80))}</span></td>
-                      <td>${esc(r.category)}</td>
-                      <td>${esc(r.subjectCode || 'General')}</td>
-                      <td><span class="adm-status ${esc(r.status)}">${esc(r.status)}</span></td>
-                      <td>
-                        <div class="adm-actions">
-                          <a class="adm-icon-btn" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open</a>
-                          <button class="adm-icon-btn" data-edit-res="${esc(r.id)}" type="button">Edit</button>
-                          <button class="adm-icon-btn del" data-del-res="${esc(r.id)}" type="button">Delete</button>
-                        </div>
-                      </td>
-                    </tr>`
-                  )
-                  .join('')
-              : '<tr><td colspan="5" style="text-align:center;padding:20px">No resources added yet.</td></tr>'
-          }
+        <tbody id="resourceTableBody">
+          ${renderResourceRowsHtml(rows)}
         </tbody>
       </table>
     </div>`;
@@ -696,57 +709,78 @@ function bindTabEvents() {
     }
   });
 
+  const bindPaperRowActions = () => {
+    root.querySelectorAll('[data-edit-paper]').forEach((b) =>
+      b.addEventListener('click', () => openPaperForm(state.data.papers.find((p) => p.id === b.dataset.editPaper)))
+    );
+    root.querySelectorAll('[data-del-paper]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const p = state.data.papers.find((x) => x.id === b.dataset.delPaper);
+        openConfirm(`Delete ${p.subjectCode} (${p.examYear}) ${p.type}?`, async () => {
+          await deletePaper(p.id, `${p.subjectCode} ${p.examYear} ${p.type}`);
+          showToast('Paper deleted.');
+          await refreshData();
+        });
+      })
+    );
+  };
+  const updatePaperRows = () => {
+    const tbody = root.querySelector('#paperTableBody');
+    const countEl = root.querySelector('#paperCount');
+    if (!tbody) return;
+    const rows = getFilteredPapers();
+    tbody.innerHTML = renderPaperRowsHtml(rows);
+    if (countEl) countEl.textContent = `Showing ${rows.length} of ${state.data.papers.length} papers`;
+    bindPaperRowActions();
+  };
+
   root.querySelector('#paperSearch')?.addEventListener('input', (e) => {
     state.filters.paperSearch = e.target.value;
-    renderTab();
-    root.querySelector('#paperSearch')?.focus();
+    updatePaperRows();
   });
   root.querySelector('#paperYearFilter')?.addEventListener('change', (e) => {
     state.filters.paperYear = e.target.value;
-    renderTab();
+    updatePaperRows();
   });
   root.querySelector('#paperStatusFilter')?.addEventListener('change', (e) => {
     state.filters.paperStatus = e.target.value;
-    renderTab();
+    updatePaperRows();
   });
   root.querySelector('#addPaperBtn')?.addEventListener('click', () => openPaperForm(null));
-  root.querySelectorAll('[data-edit-paper]').forEach((b) =>
-    b.addEventListener('click', () => openPaperForm(state.data.papers.find((p) => p.id === b.dataset.editPaper)))
-  );
-  root.querySelectorAll('[data-del-paper]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const p = state.data.papers.find((x) => x.id === b.dataset.delPaper);
-      openConfirm(`Delete ${p.subjectCode} (${p.examYear}) ${p.type}?`, async () => {
-        await deletePaper(p.id, `${p.subjectCode} ${p.examYear} ${p.type}`);
-        showToast('Paper deleted.');
-        await refreshData();
-      });
-    })
-  );
+  bindPaperRowActions();
+
+  const bindResourceRowActions = () => {
+    root.querySelectorAll('[data-edit-res]').forEach((b) =>
+      b.addEventListener('click', () => openResourceForm(state.data.resources.find((r) => r.id === b.dataset.editRes)))
+    );
+    root.querySelectorAll('[data-del-res]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const r = state.data.resources.find((x) => x.id === b.dataset.delRes);
+        openConfirm(`Delete resource "${r.title}"?`, async () => {
+          await deleteResource(r.id, r.title);
+          showToast('Resource deleted.');
+          await refreshData();
+        });
+      })
+    );
+  };
+  const updateResourceRows = () => {
+    const tbody = root.querySelector('#resourceTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = renderResourceRowsHtml(getFilteredResources());
+    bindResourceRowActions();
+  };
 
   root.querySelector('#resSearch')?.addEventListener('input', (e) => {
     state.filters.resourceSearch = e.target.value;
-    renderTab();
-    root.querySelector('#resSearch')?.focus();
+    updateResourceRows();
   });
   root.querySelector('#resCatFilter')?.addEventListener('change', (e) => {
     state.filters.resourceCategory = e.target.value;
-    renderTab();
+    updateResourceRows();
   });
   root.querySelector('#addResourceBtn')?.addEventListener('click', () => openResourceForm(null));
-  root.querySelectorAll('[data-edit-res]').forEach((b) =>
-    b.addEventListener('click', () => openResourceForm(state.data.resources.find((r) => r.id === b.dataset.editRes)))
-  );
-  root.querySelectorAll('[data-del-res]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const r = state.data.resources.find((x) => x.id === b.dataset.delRes);
-      openConfirm(`Delete resource "${r.title}"?`, async () => {
-        await deleteResource(r.id, r.title);
-        showToast('Resource deleted.');
-        await refreshData();
-      });
-    })
-  );
+  bindResourceRowActions();
 
   root.querySelector('#addSubjectBtn')?.addEventListener('click', () => openSubjectForm(null));
   root.querySelectorAll('[data-edit-subj]').forEach((b) =>
@@ -755,6 +789,11 @@ function bindTabEvents() {
   root.querySelectorAll('[data-del-subj]').forEach((b) =>
     b.addEventListener('click', () => {
       const s = state.data.subjects.find((x) => x.id === b.dataset.delSubj);
+      const childPapers = state.data.papers.filter((p) => p.subjectCode === s.code).length;
+      if (childPapers > 0) {
+        showToast(`Cannot delete ${s.code}: ${childPapers} paper(s) exist under this subject.`);
+        return;
+      }
       openConfirm(`Delete subject ${s.code} — ${s.name}?`, async () => {
         await deleteSubject(s.id, s.code);
         showToast('Subject deleted.');
@@ -770,6 +809,12 @@ function bindTabEvents() {
   root.querySelectorAll('[data-del-year]').forEach((b) =>
     b.addEventListener('click', () => {
       const y = state.data.academicYears.find((x) => x.id === b.dataset.delYear);
+      const childSubjects = state.data.subjects.filter((s) => s.yearId === y.id).length;
+      const childPapers = state.data.papers.filter((p) => p.yearId === y.id).length;
+      if (childSubjects > 0 || childPapers > 0) {
+        showToast(`Cannot delete ${y.label}: ${childSubjects} subject(s) and ${childPapers} paper(s) exist.`);
+        return;
+      }
       openConfirm(`Delete academic year "${y.label}"?`, async () => {
         await deleteAcademicYear(y.id, y.label);
         showToast('Academic year deleted.');

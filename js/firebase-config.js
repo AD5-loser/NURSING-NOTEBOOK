@@ -10,7 +10,8 @@ let _instancePromise = null;
 export async function getFirebase() {
   if (_instancePromise) return _instancePromise;
   _instancePromise = (async () => {
-    const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+    const configUrl = new URL('../firebase-applet-config.json', import.meta.url);
+    const res = await fetch(configUrl, { cache: 'no-store' });
     if (!res.ok) throw new Error('Could not load firebase-applet-config.json');
     const config = await res.json();
     const app = getApps().length ? getApps()[0] : initializeApp(config);
