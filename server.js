@@ -87,6 +87,9 @@ function sendJson(res, status, data) {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
+    'Referrer-Policy': 'strict-origin-when-cross-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   });
   res.end(body);
 }
@@ -250,9 +253,14 @@ function serveStatic(req, res, pathname) {
     const headers = {
       'Content-Type': contentType,
       'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'strict-origin-when-cross-origin',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
     };
     if (cleanPath === '/admin.html') {
       headers['X-Robots-Tag'] = 'noindex, nofollow';
+      headers['X-Frame-Options'] = 'DENY';
+      headers['Cross-Origin-Opener-Policy'] = 'same-origin-allow-popups';
       headers['Cache-Control'] = 'no-store';
     } else if (ext === '.html' || cleanPath === '/sw.js' || cleanPath === '/firebase-applet-config.json') {
       headers['Cache-Control'] = 'public, max-age=300';

@@ -145,9 +145,11 @@ export async function saveAcademicYear(id, payload, isNew = false) {
   const uid = auth.currentUser?.uid;
   const docId = sanitizeSlug(id || payload.label);
   if (!docId) throw new Error('Academic Year ID is required');
+  const order = Number(payload.order ?? 0);
+  if (!Number.isInteger(order) || order < 0 || order > 20) throw new Error('Order must be a whole number between 0 and 20.');
   const data = {
     label: String(payload.label || '').trim().slice(0, 40),
-    order: Number(payload.order ?? 0),
+    order,
     status: payload.status === 'draft' ? 'draft' : 'published',
     updatedAt: serverTimestamp(),
     updatedBy: uid,
@@ -178,13 +180,15 @@ export async function saveSubject(payload, isNew = false, existingId = '') {
   const code = String(payload.code || '').trim().toUpperCase();
   if (!/^[A-Z0-9-]{2,20}$/.test(code)) throw new Error('Subject code must be 2–20 uppercase letters, digits, or hyphens.');
   const docId = existingId || code;
+  const order = Number(payload.order ?? 0);
+  if (!Number.isInteger(order) || order < 0 || order > 100) throw new Error('Order must be a whole number between 0 and 100.');
   const data = {
     name: String(payload.name || '').trim().slice(0, 120),
     code,
     yearId: String(payload.yearId || '').trim().slice(0, 40),
     category: ['General', 'Foundational', 'Professional'].includes(payload.category) ? payload.category : 'Professional',
     isNew: Boolean(payload.isNew),
-    order: Number(payload.order ?? 0),
+    order,
     status: payload.status === 'draft' ? 'draft' : 'published',
     updatedAt: serverTimestamp(),
     updatedBy: uid,

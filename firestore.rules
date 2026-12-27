@@ -57,9 +57,9 @@ service cloud.firestore {
       return data.keys().hasAll(['label', 'order', 'status', 'updatedAt', 'updatedBy'])
         && data.keys().hasOnly(['label', 'order', 'status', 'updatedAt', 'updatedBy'])
         && data.label is string && data.label.size() >= 1 && data.label.size() <= 40
-        && data.order is number && data.order >= 0 && data.order <= 20
+        && data.order is int && data.order >= 0 && data.order <= 20
         && isValidStatus(data.status)
-        && data.updatedAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
     }
 
@@ -71,9 +71,9 @@ service cloud.firestore {
         && data.yearId is string && data.yearId.size() >= 1 && data.yearId.size() <= 40
         && data.category is string && (data.category == 'General' || data.category == 'Foundational' || data.category == 'Professional')
         && data.isNew is bool
-        && data.order is number && data.order >= 0 && data.order <= 100
+        && data.order is int && data.order >= 0 && data.order <= 100
         && isValidStatus(data.status)
-        && data.updatedAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
     }
 
@@ -83,13 +83,13 @@ service cloud.firestore {
         && isValidCode(data.subjectCode)
         && data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 120
         && data.yearId is string && data.yearId.size() >= 1 && data.yearId.size() <= 40
-        && data.examYear is number && data.examYear >= 2000 && data.examYear <= 2100
+        && data.examYear is int && data.examYear >= 2000 && data.examYear <= 2100
         && data.type is string && (data.type == 'Written' || data.type == 'MCQ')
         && data.set is string && data.set.size() <= 40
         && isValidDriveLink(data.driveLink)
         && isValidStatus(data.status)
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
     }
 
@@ -104,7 +104,7 @@ service cloud.firestore {
         && data.description is string && data.description.size() <= 500
         && isValidStatus(data.status)
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
     }
 
@@ -117,7 +117,7 @@ service cloud.firestore {
         && data.linkUrl is string && (data.linkUrl == '' || isValidHttpUrl(data.linkUrl))
         && isValidStatus(data.status)
         && data.createdAt is timestamp
-        && data.updatedAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time
         && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
     }
 
@@ -130,38 +130,43 @@ service cloud.firestore {
         && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 300
         && data.actorUid is string && data.actorUid == request.auth.uid && data.actorUid.size() <= 128
         && data.actorEmail is string && data.actorEmail == request.auth.token.email && data.actorEmail.size() <= 320
-        && data.createdAt is timestamp;
+        && data.createdAt is timestamp && data.createdAt == request.time;
     }
 
     match /academic_years/{yearId} {
-      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
       allow create, update: if isAdmin() && isValidAcademicYear(request.resource.data);
       allow delete: if isAdmin();
     }
 
     match /subjects/{subjectId} {
-      allow get, list: if resource.data.status == 'published' || isAdmin();
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
       allow create, update: if isAdmin() && isValidSubject(request.resource.data);
       allow delete: if isAdmin();
     }
 
     match /papers/{paperId} {
-      allow get, list: if resource.data.status == 'published' || isAdmin();
-      allow create: if isAdmin() && isValidPaper(request.resource.data);
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin() && isValidPaper(request.resource.data) && request.resource.data.createdAt == request.time;
       allow update: if isAdmin() && isValidPaper(request.resource.data) && areImmutableFieldsUnchanged(['createdAt']);
       allow delete: if isAdmin();
     }
 
     match /resources/{resourceId} {
-      allow get, list: if resource.data.status == 'published' || isAdmin();
-      allow create: if isAdmin() && isValidResource(request.resource.data);
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin() && isValidResource(request.resource.data) && request.resource.data.createdAt == request.time;
       allow update: if isAdmin() && isValidResource(request.resource.data) && areImmutableFieldsUnchanged(['createdAt']);
       allow delete: if isAdmin();
     }
 
     match /announcements/{noticeId} {
-      allow get, list: if resource.data.status == 'published' || isAdmin();
-      allow create: if isAdmin() && isValidAnnouncement(request.resource.data);
+      allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
+      allow list: if isAdmin() || resource.data.status == 'published';
+      allow create: if isAdmin() && isValidAnnouncement(request.resource.data) && request.resource.data.createdAt == request.time;
       allow update: if isAdmin() && isValidAnnouncement(request.resource.data) && areImmutableFieldsUnchanged(['createdAt']);
       allow delete: if isAdmin();
     }
