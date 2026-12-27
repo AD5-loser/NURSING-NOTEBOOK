@@ -9,6 +9,7 @@ rules_version = '2';
 //   activity_logs/{logId}: action (string <=60), entityType (string <=40), entityId (string <=100), summary (string <=300), actorUid (string <=128), actorEmail (string <=320), createdAt (timestamp)
 //   analytics_daily/{dateKey}: server-written via Admin SDK only
 //   analytics_subjects/{code}: server-written via Admin SDK only
+//   student_progress/{uid}: uid (string 1..128, == auth.uid == uid, immutable), email (string 3..320, == auth.token.email, immutable), displayName (string 0..120), photoURL ('' or https:// <=1000), boardsRead (list <=100), completedBoards (list <=100), totalOpens (int 0..100000), lastBoard (string 0..40), createdAt (timestamp, == request.time on create, immutable), lastSeenAt (timestamp, == request.time)
 //
 // Access Matrix:
 //   academic_years, subjects, papers, resources, announcements ->
@@ -20,6 +21,11 @@ rules_version = '2';
 //   analytics_daily, analytics_subjects ->
 //     get/list: admin only
 //     create/update/delete: denied (server-only via Admin SDK)
+//   student_progress/{uid} ->
+//     get: admin or owning authenticated student (request.auth.uid == uid)
+//     list: admin only (students must not list other students' emails/progress)
+//     create/update: owning authenticated student only, validated with isValidStudentProgress; createdAt, uid, email immutable on update
+//     delete: admin only
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -133,6 +139,21 @@ service cloud.firestore {
         && data.createdAt is timestamp && data.createdAt == request.time;
     }
 
+    function isValidStudentProgress(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'boardsRead', 'completedBoards', 'totalOpens', 'lastBoard', 'createdAt', 'lastSeenAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'boardsRead', 'completedBoards', 'totalOpens', 'lastBoard', 'createdAt', 'lastSeenAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.email is string && data.email == request.auth.token.email && data.email.size() >= 3 && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 1000 && (data.photoURL == '' || data.photoURL.matches("^https://.*"))
+        && data.boardsRead is list && data.boardsRead.size() <= 100
+        && data.completedBoards is list && data.completedBoards.size() <= 100
+        && data.totalOpens is int && data.totalOpens >= 0 && data.totalOpens <= 100000
+        && data.lastBoard is string && data.lastBoard.size() <= 40
+        && data.createdAt is timestamp
+        && data.lastSeenAt is timestamp && data.lastSeenAt == request.time;
+    }
+
     match /academic_years/{yearId} {
       allow get: if isAdmin() || (resource != null && resource.data.status == 'published');
       allow list: if isAdmin() || resource.data.status == 'published';
@@ -185,6 +206,14 @@ service cloud.firestore {
     match /analytics_subjects/{code} {
       allow get, list: if isAdmin();
       allow write: if false;
+    }
+
+    match /student_progress/{uid} {
+      allow get: if isAdmin() || (isAuthenticated() && request.auth.uid == uid);
+      allow list: if isAdmin();
+      allow create: if isAuthenticated() && request.auth.uid == uid && isValidStudentProgress(request.resource.data, uid) && request.resource.data.createdAt == request.time;
+      allow update: if isAuthenticated() && request.auth.uid == uid && isValidStudentProgress(request.resource.data, uid) && areImmutableFieldsUnchanged(['createdAt', 'uid', 'email']);
+      allow delete: if isAdmin();
     }
 
     match /{document=**} {

@@ -17,6 +17,7 @@ import {
   saveAnnouncement,
   deleteAnnouncement,
   seedFromStaticProgram,
+  listAllStudentProgress,
 } from './firebase-db.js';
 
 const $ = (id) => document.getElementById(id);
@@ -839,6 +840,76 @@ function bindTabEvents() {
   );
 }
 
+let studentCache = { loaded: false, rows: [], loading: false };
+
+async function loadStudentsForTab() {
+  if (studentCache.loading) return;
+  studentCache.loading = true;
+  try {
+    const rows = await listAllStudentProgress();
+    rows.sort((a, b) => {
+      const ta = a.lastSeenAt?.toMillis ? a.lastSeenAt.toMillis() : new Date(a.lastSeenAt || 0).getTime();
+      const tb = b.lastSeenAt?.toMillis ? b.lastSeenAt.toMillis() : new Date(b.lastSeenAt || 0).getTime();
+      return tb - ta;
+    });
+    studentCache = { loaded: true, rows, loading: false };
+  } catch (err) {
+    studentCache = { loaded: true, rows: [], loading: false };
+    console.warn('Could not load student progress:', err?.message || err);
+  }
+  if (state.tab === 'students') renderTab();
+}
+
+function renderStudents() {
+  if (!studentCache.loaded) {
+    loadStudentsForTab();
+    return '<div class="card"><p class="sub">Loading student progress…</p></div>';
+  }
+  const rows = studentCache.rows || [];
+  const totalStudents = rows.length;
+  const totalCompleted = rows.reduce((s, r) => s + (Array.isArray(r.completedBoards) ? r.completedBoards.length : 0), 0);
+  const totalOpens = rows.reduce((s, r) => s + Number(r.totalOpens || 0), 0);
+
+  const tableRows = rows.length
+    ? rows
+        .map((r) => {
+          const read = Array.isArray(r.boardsRead) ? r.boardsRead : [];
+          const done = Array.isArray(r.completedBoards) ? r.completedBoards : [];
+          const badges = (arr, cls) =>
+            arr.length ? arr.map((c) => `<span class="adm-status ${cls}" style="margin:2px">${esc(c)}</span>`).join('') : '<span class="sub">—</span>';
+          return `<tr>
+            <td><strong>${esc(r.displayName || 'Student')}</strong><br><span class="sub">${esc(r.email || '')}</span></td>
+            <td>${badges(read, 'draft')}</td>
+            <td>${badges(done, 'published')}</td>
+            <td><b>${esc(r.totalOpens || 0)}</b></td>
+            <td>${esc(fmtTime(r.lastSeenAt))}</td>
+          </tr>`;
+        })
+        .join('')
+    : '<tr><td colspan="5" style="text-align:center;padding:20px">No students have signed in yet.</td></tr>';
+
+  return `<div class="adm-kpis">
+      <div class="adm-kpi"><b>${totalStudents}</b><span>Signed-in Students</span></div>
+      <div class="adm-kpi"><b>${totalCompleted}</b><span>Boards Completed</span></div>
+      <div class="adm-kpi"><b>${totalOpens}</b><span>Total Board Opens</span></div>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0;font-size:1rem">Student Board Progress</h2>
+        <button id="reloadStudentsBtn" class="b-out adm-sm-btn" type="button" onclick="window.__reloadStudents && window.__reloadStudents()">Refresh</button>
+      </div>
+      <table class="adm-table">
+        <thead><tr><th>Student</th><th>Opened Boards</th><th>Completed Boards</th><th>Opens</th><th>Last Active</th></tr></thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+    </div>`;
+}
+
+window.__reloadStudents = () => {
+  studentCache.loaded = false;
+  renderTab();
+};
+
 function renderTab() {
   document.querySelectorAll('.adm-tab').forEach((t) => t.classList.toggle('on', t.dataset.tab === state.tab));
   const map = {
@@ -848,6 +919,7 @@ function renderTab() {
     subjects: renderSubjects,
     years: renderYears,
     announcements: renderAnnouncements,
+    students: renderStudents,
     analytics: renderAnalytics,
   };
   $('tabContent').innerHTML = (map[state.tab] || renderOverview)();

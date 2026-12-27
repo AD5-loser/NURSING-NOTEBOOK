@@ -158,3 +158,35 @@ footer{text-align:center;font-size:.8rem;color:var(--soft);padding:10px 16px 20p
 .res-card:active{transform:scale(.98)}
 .res-card b{font-size:.98rem}
 .res-card small{color:var(--soft);font-size:.84rem;line-height:1.4}
+
+/* Student Gmail Auth & Progress Tracker */
+.stu-auth-btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1.5px solid #1d1d1b;background:#f5c518;color:#1d1d1b;font:700 12px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap;transition:transform .12s ease,background .12s ease}
+.stu-auth-btn:hover{transform:translateY(-1px)}
+.stu-auth-btn.signed-in{background:#fff;color:#1d1d1b}
+.stu-dot{width:7px;height:7px;border-radius:50%;background:#16a34a;display:inline-block}
+.stu-count{background:#f5c518;color:#1d1d1b;padding:2px 6px;border-radius:999px;font-size:11px;font-weight:800}
+.stu-modal-ov{position:fixed;inset:0;background:rgba(20,20,18,.52);z-index:999;display:flex;align-items:center;justify-content:center;padding:16px}
+.stu-modal-ov.hidden{display:none!important}
+.stu-modal{background:#fffdf7;border:1.5px solid #1d1d1b;border-radius:16px;width:100%;max-width:520px;max-height:85vh;display:flex;flex-direction:column;padding:18px;box-shadow:0 18px 40px rgba(0,0,0,.18)}
+.stu-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.stu-modal-head h2{margin:0;font-size:1.15rem}
+.stu-email{margin:2px 0 0;font-size:12px;color:#5f5b52;word-break:break-all}
+.stu-x{background:none;border:0;font-size:26px;line-height:1;cursor:pointer;color:#1d1d1b;padding:0 4px}
+.stu-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.stu-stats>div{background:#f7f2e7;border:1px solid #e2dac9;border-radius:10px;padding:10px;text-align:center}
+.stu-stats b{display:block;font-size:1.25rem;color:#1d1d1b}
+.stu-stats span{font-size:11px;color:#5f5b52;font-weight:600}
+.stu-bar{height:8px;background:#e8e1d1;border-radius:999px;overflow:hidden;margin-bottom:14px}
+.stu-bar-fill{height:100%;background:#16a34a;transition:width .25s ease}
+.stu-sub-list{overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:8px;padding-right:2px;margin-bottom:14px}
+.stu-sub-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid #e2dac9;border-radius:10px;background:#fff}
+.stu-sub-row.read{border-color:#d4b13c;background:#fffdf2}
+.stu-sub-row.done{border-color:#86efac;background:#f0fdf4}
+.stu-sub-info{min-width:0}
+.stu-sub-info strong{display:block;font-size:13px;color:#1d1d1b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stu-sub-info small{font-size:11px;color:#5f5b52}
+.stu-chk-btn{border:1px solid #1d1d1b;background:#fff;color:#1d1d1b;border-radius:8px;padding:6px 10px;font:600 11px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+.stu-chk-btn.on{background:#16a34a;border-color:#16a34a;color:#fff}
+.stu-modal-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.stu-signout-btn{color:#b91c1c;border-color:#fecaca}
+@media (max-width:640px){.stu-auth-btn{padding:5px 9px;font-size:11px}}

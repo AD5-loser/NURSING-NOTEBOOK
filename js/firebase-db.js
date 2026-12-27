@@ -2,6 +2,7 @@
 import {
   collection,
   doc,
+  getDoc,
   getDocs,
   setDoc,
   updateDoc,
@@ -454,5 +455,83 @@ export async function seedFromStaticProgram(program, existingPapers = [], onProg
     return ops.length;
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, 'seed_batch', auth);
+  }
+}
+
+/* Student progress helpers (per-student Gmail login + board tracking) */
+export async function loadStudentProgress(uid) {
+  if (!uid) return null;
+  const { db, auth } = await getFirebase();
+  try {
+    const snap = await getDoc(doc(db, 'student_progress', uid));
+    return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.GET, `student_progress/${uid}`, auth);
+  }
+}
+
+export async function upsertStudentProgress(user, patch = {}) {
+  if (!user || !user.uid || !user.email) return null;
+  const { db, auth } = await getFirebase();
+  const ref = doc(db, 'student_progress', user.uid);
+  try {
+    const existingSnap = await getDoc(ref);
+    const existing = existingSnap.exists() ? existingSnap.data() : null;
+
+    const cleanList = (arr) =>
+      Array.from(
+        new Set(
+          (Array.isArray(arr) ? arr : [])
+            .map((x) => String(x || '').trim().toUpperCase())
+            .filter((x) => x.length >= 2 && x.length <= 20)
+        )
+      ).slice(0, 100);
+
+    const boardsRead = cleanList(patch.boardsRead !== undefined ? patch.boardsRead : existing?.boardsRead);
+    const completedBoards = cleanList(patch.completedBoards !== undefined ? patch.completedBoards : existing?.completedBoards);
+    const totalOpensRaw = patch.totalOpens !== undefined ? Number(patch.totalOpens) : Number(existing?.totalOpens || 0);
+    const totalOpens = Math.max(0, Math.min(100000, Math.floor(Number.isFinite(totalOpensRaw) ? totalOpensRaw : 0)));
+    const lastBoard = String(patch.lastBoard !== undefined ? patch.lastBoard : existing?.lastBoard || '')
+      .trim()
+      .toUpperCase()
+      .slice(0, 40);
+    const displayName = String(user.displayName || existing?.displayName || '').trim().slice(0, 120);
+    const rawPhoto = String(user.photoURL || existing?.photoURL || '').trim().slice(0, 1000);
+    const photoURL = rawPhoto.startsWith('https://') ? rawPhoto : '';
+
+    const payload = {
+      uid: user.uid,
+      email: user.email,
+      displayName,
+      photoURL,
+      boardsRead,
+      completedBoards,
+      totalOpens,
+      lastBoard,
+      lastSeenAt: serverTimestamp(),
+      createdAt: existing?.createdAt || serverTimestamp(),
+    };
+
+    await setDoc(ref, payload);
+    return {
+      ...payload,
+      boardsRead,
+      completedBoards,
+      totalOpens,
+      lastBoard,
+      lastSeenAt: new Date(),
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, `student_progress/${user.uid}`, auth);
+  }
+}
+
+export async function listAllStudentProgress() {
+  const { db, auth } = await getFirebase();
+  try {
+    const snap = await getDocs(collection(db, 'student_progress'));
+    return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+  } catch (err) {
+    handleFirestoreError(err, OperationType.LIST, 'student_progress', auth);
   }
 }
